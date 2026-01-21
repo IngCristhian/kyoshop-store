@@ -15,14 +15,40 @@ class Producto {
     }
 
     /**
+     * Construir condiciones WHERE adicionales basadas en filtros
+     *
+     * @param array $filtros Array con filtros (tipo, en_stock)
+     * @return array [condiciones SQL, parámetros]
+     */
+    private function construirFiltros($filtros = []) {
+        $condiciones = [];
+        $params = [];
+
+        if (!empty($filtros['tipo'])) {
+            $condiciones[] = "tipo = ?";
+            $params[] = $filtros['tipo'];
+        }
+
+        if (!empty($filtros['en_stock'])) {
+            $condiciones[] = "stock > 0";
+        }
+
+        return [$condiciones, $params];
+    }
+
+    /**
      * Obtener todos los productos activos (paginados)
      *
      * @param int $page Número de página
      * @param int $perPage Productos por página
+     * @param array $filtros Filtros adicionales (tipo, en_stock)
      * @return array Lista de productos
      */
-    public function obtenerTodos($page = 1, $perPage = ITEMS_PER_PAGE) {
+    public function obtenerTodos($page = 1, $perPage = ITEMS_PER_PAGE, $filtros = []) {
         $offset = ($page - 1) * $perPage;
+        list($condiciones, $params) = $this->construirFiltros($filtros);
+
+        $whereExtra = !empty($condiciones) ? ' AND ' . implode(' AND ', $condiciones) : '';
 
         $sql = "SELECT
                     id,
@@ -41,15 +67,15 @@ class Producto {
                     activo,
                     fecha_creacion
                 FROM productos
-                WHERE activo = 1
+                WHERE activo = 1{$whereExtra}
                 ORDER BY fecha_creacion DESC
-                LIMIT :limit OFFSET :offset";
+                LIMIT ? OFFSET ?";
 
         try {
+            $params[] = $perPage;
+            $params[] = $offset;
             $stmt = $this->db->getConnection()->prepare($sql);
-            $stmt->bindValue(':limit', $perPage, PDO::PARAM_INT);
-            $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
-            $stmt->execute();
+            $stmt->execute($params);
 
             return $stmt->fetchAll();
         } catch (PDOException $e) {
@@ -98,11 +124,15 @@ class Producto {
      * @param string $termino Término de búsqueda
      * @param int $page Número de página
      * @param int $perPage Productos por página
+     * @param array $filtros Filtros adicionales (tipo, en_stock)
      * @return array Lista de productos
      */
-    public function buscar($termino, $page = 1, $perPage = ITEMS_PER_PAGE) {
+    public function buscar($termino, $page = 1, $perPage = ITEMS_PER_PAGE, $filtros = []) {
         $offset = ($page - 1) * $perPage;
         $terminoBusqueda = "%{$termino}%";
+        list($condiciones, $params) = $this->construirFiltros($filtros);
+
+        $whereExtra = !empty($condiciones) ? ' AND ' . implode(' AND ', $condiciones) : '';
 
         $sql = "SELECT
                     id,
@@ -122,13 +152,14 @@ class Producto {
                     fecha_creacion
                 FROM productos
                 WHERE activo = 1
-                  AND (nombre LIKE ? OR descripcion LIKE ?)
+                  AND (nombre LIKE ? OR descripcion LIKE ?){$whereExtra}
                 ORDER BY fecha_creacion DESC
                 LIMIT ? OFFSET ?";
 
         try {
+            $allParams = array_merge([$terminoBusqueda, $terminoBusqueda], $params, [$perPage, $offset]);
             $stmt = $this->db->getConnection()->prepare($sql);
-            $stmt->execute([$terminoBusqueda, $terminoBusqueda, $perPage, $offset]);
+            $stmt->execute($allParams);
 
             return $stmt->fetchAll();
         } catch (PDOException $e) {
@@ -143,10 +174,14 @@ class Producto {
      * @param int $categoriaId ID de la categoría
      * @param int $page Número de página
      * @param int $perPage Productos por página
+     * @param array $filtros Filtros adicionales (tipo, en_stock)
      * @return array Lista de productos
      */
-    public function obtenerPorCategoria($categoriaId, $page = 1, $perPage = ITEMS_PER_PAGE) {
+    public function obtenerPorCategoria($categoriaId, $page = 1, $perPage = ITEMS_PER_PAGE, $filtros = []) {
         $offset = ($page - 1) * $perPage;
+        list($condiciones, $params) = $this->construirFiltros($filtros);
+
+        $whereExtra = !empty($condiciones) ? ' AND ' . implode(' AND ', $condiciones) : '';
 
         $sql = "SELECT
                     id,
@@ -166,16 +201,14 @@ class Producto {
                     fecha_creacion
                 FROM productos
                 WHERE activo = 1
-                  AND categoria = :categoria
+                  AND categoria = ?{$whereExtra}
                 ORDER BY fecha_creacion DESC
-                LIMIT :limit OFFSET :offset";
+                LIMIT ? OFFSET ?";
 
         try {
+            $allParams = array_merge([$categoriaId], $params, [$perPage, $offset]);
             $stmt = $this->db->getConnection()->prepare($sql);
-            $stmt->bindValue(':categoria', $categoriaId, PDO::PARAM_STR);
-            $stmt->bindValue(':limit', $perPage, PDO::PARAM_INT);
-            $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
-            $stmt->execute();
+            $stmt->execute($allParams);
 
             return $stmt->fetchAll();
         } catch (PDOException $e) {
@@ -185,109 +218,21 @@ class Producto {
     }
 
     /**
-     * Obtener productos por tipo (género)
-     *
-     * @param string $tipo Tipo de producto (Mujer, Hombre, Niño)
-     * @param int $page Número de página
-     * @param int $perPage Productos por página
-     * @return array Lista de productos
-     */
-    public function obtenerPorTipo($tipo, $page = 1, $perPage = ITEMS_PER_PAGE) {
-        $offset = ($page - 1) * $perPage;
-
-        $sql = "SELECT
-                    id,
-                    codigo_producto,
-                    nombre,
-                    descripcion,
-                    precio,
-                    stock,
-                    imagen,
-                    imagen_modelo,
-                    categoria,
-                    tipo,
-                    talla,
-                    color,
-                    ubicacion,
-                    activo,
-                    fecha_creacion
-                FROM productos
-                WHERE activo = 1
-                  AND tipo = :tipo
-                ORDER BY fecha_creacion DESC
-                LIMIT :limit OFFSET :offset";
-
-        try {
-            $stmt = $this->db->getConnection()->prepare($sql);
-            $stmt->bindValue(':tipo', $tipo, PDO::PARAM_STR);
-            $stmt->bindValue(':limit', $perPage, PDO::PARAM_INT);
-            $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
-            $stmt->execute();
-
-            return $stmt->fetchAll();
-        } catch (PDOException $e) {
-            error_log("Error en obtenerPorTipo(): " . $e->getMessage());
-            return [];
-        }
-    }
-
-    /**
-     * Buscar productos con filtro de tipo
-     *
-     * @param string $termino Término de búsqueda
-     * @param string $tipo Tipo de producto
-     * @param int $page Número de página
-     * @param int $perPage Productos por página
-     * @return array Lista de productos
-     */
-    public function buscarConTipo($termino, $tipo, $page = 1, $perPage = ITEMS_PER_PAGE) {
-        $offset = ($page - 1) * $perPage;
-        $terminoBusqueda = "%{$termino}%";
-
-        $sql = "SELECT
-                    id,
-                    codigo_producto,
-                    nombre,
-                    descripcion,
-                    precio,
-                    stock,
-                    imagen,
-                    imagen_modelo,
-                    categoria,
-                    tipo,
-                    talla,
-                    color,
-                    ubicacion,
-                    activo,
-                    fecha_creacion
-                FROM productos
-                WHERE activo = 1
-                  AND tipo = ?
-                  AND (nombre LIKE ? OR descripcion LIKE ?)
-                ORDER BY fecha_creacion DESC
-                LIMIT ? OFFSET ?";
-
-        try {
-            $stmt = $this->db->getConnection()->prepare($sql);
-            $stmt->execute([$tipo, $terminoBusqueda, $terminoBusqueda, $perPage, $offset]);
-
-            return $stmt->fetchAll();
-        } catch (PDOException $e) {
-            error_log("Error en buscarConTipo(): " . $e->getMessage());
-            return [];
-        }
-    }
-
-    /**
      * Contar total de productos activos
      *
+     * @param array $filtros Filtros adicionales (tipo, en_stock)
      * @return int Total de productos
      */
-    public function contarTotal() {
-        $sql = "SELECT COUNT(*) as total FROM productos WHERE activo = 1";
+    public function contarTotal($filtros = []) {
+        list($condiciones, $params) = $this->construirFiltros($filtros);
+        $whereExtra = !empty($condiciones) ? ' AND ' . implode(' AND ', $condiciones) : '';
+
+        $sql = "SELECT COUNT(*) as total FROM productos WHERE activo = 1{$whereExtra}";
 
         try {
-            $result = $this->db->fetch($sql);
+            $stmt = $this->db->getConnection()->prepare($sql);
+            $stmt->execute($params);
+            $result = $stmt->fetch();
             return (int)$result['total'];
         } catch (PDOException $e) {
             error_log("Error en contarTotal(): " . $e->getMessage());
@@ -299,18 +244,23 @@ class Producto {
      * Contar total de productos en búsqueda
      *
      * @param string $termino Término de búsqueda
+     * @param array $filtros Filtros adicionales (tipo, en_stock)
      * @return int Total de productos encontrados
      */
-    public function contarTotalBusqueda($termino) {
+    public function contarTotalBusqueda($termino, $filtros = []) {
         $terminoBusqueda = "%{$termino}%";
+        list($condiciones, $params) = $this->construirFiltros($filtros);
+        $whereExtra = !empty($condiciones) ? ' AND ' . implode(' AND ', $condiciones) : '';
+
         $sql = "SELECT COUNT(*) as total
                 FROM productos
                 WHERE activo = 1
-                  AND (nombre LIKE ? OR descripcion LIKE ?)";
+                  AND (nombre LIKE ? OR descripcion LIKE ?){$whereExtra}";
 
         try {
+            $allParams = array_merge([$terminoBusqueda, $terminoBusqueda], $params);
             $stmt = $this->db->getConnection()->prepare($sql);
-            $stmt->execute([$terminoBusqueda, $terminoBusqueda]);
+            $stmt->execute($allParams);
             $result = $stmt->fetch();
             return (int)$result['total'];
         } catch (PDOException $e) {
@@ -323,70 +273,25 @@ class Producto {
      * Contar total de productos por categoría
      *
      * @param int $categoriaId ID de la categoría
+     * @param array $filtros Filtros adicionales (tipo, en_stock)
      * @return int Total de productos en la categoría
      */
-    public function contarTotalCategoria($categoriaId) {
+    public function contarTotalCategoria($categoriaId, $filtros = []) {
+        list($condiciones, $params) = $this->construirFiltros($filtros);
+        $whereExtra = !empty($condiciones) ? ' AND ' . implode(' AND ', $condiciones) : '';
+
         $sql = "SELECT COUNT(*) as total
                 FROM productos
-                WHERE activo = 1 AND categoria = :categoria";
+                WHERE activo = 1 AND categoria = ?{$whereExtra}";
 
         try {
+            $allParams = array_merge([$categoriaId], $params);
             $stmt = $this->db->getConnection()->prepare($sql);
-            $stmt->bindValue(':categoria', $categoriaId, PDO::PARAM_STR);
-            $stmt->execute();
+            $stmt->execute($allParams);
             $result = $stmt->fetch();
             return (int)$result['total'];
         } catch (PDOException $e) {
             error_log("Error en contarTotalCategoria(): " . $e->getMessage());
-            return 0;
-        }
-    }
-
-    /**
-     * Contar total de productos por tipo (género)
-     *
-     * @param string $tipo Tipo de producto (Mujer, Hombre, Niño)
-     * @return int Total de productos del tipo
-     */
-    public function contarTotalTipo($tipo) {
-        $sql = "SELECT COUNT(*) as total
-                FROM productos
-                WHERE activo = 1 AND tipo = :tipo";
-
-        try {
-            $stmt = $this->db->getConnection()->prepare($sql);
-            $stmt->bindValue(':tipo', $tipo, PDO::PARAM_STR);
-            $stmt->execute();
-            $result = $stmt->fetch();
-            return (int)$result['total'];
-        } catch (PDOException $e) {
-            error_log("Error en contarTotalTipo(): " . $e->getMessage());
-            return 0;
-        }
-    }
-
-    /**
-     * Contar total de productos en búsqueda con filtro de tipo
-     *
-     * @param string $termino Término de búsqueda
-     * @param string $tipo Tipo de producto
-     * @return int Total de productos encontrados
-     */
-    public function contarTotalBusquedaConTipo($termino, $tipo) {
-        $terminoBusqueda = "%{$termino}%";
-        $sql = "SELECT COUNT(*) as total
-                FROM productos
-                WHERE activo = 1
-                  AND tipo = ?
-                  AND (nombre LIKE ? OR descripcion LIKE ?)";
-
-        try {
-            $stmt = $this->db->getConnection()->prepare($sql);
-            $stmt->execute([$tipo, $terminoBusqueda, $terminoBusqueda]);
-            $result = $stmt->fetch();
-            return (int)$result['total'];
-        } catch (PDOException $e) {
-            error_log("Error en contarTotalBusquedaConTipo(): " . $e->getMessage());
             return 0;
         }
     }

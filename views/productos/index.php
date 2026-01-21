@@ -77,27 +77,51 @@
     </div>
 
     <!-- Filtros por Tipo (Género) -->
+    <?php
+    // Helper para construir URLs de filtros manteniendo parámetros
+    $buildFilterUrl = function($params = []) use ($search, $tipo, $enStock) {
+        $query = [];
+        if (!empty($params['tipo'])) $query['tipo'] = $params['tipo'];
+        elseif (!isset($params['tipo']) && !empty($tipo)) $query['tipo'] = $tipo;
+        if (!empty($search)) $query['search'] = $search;
+        if (isset($params['en_stock'])) {
+            if ($params['en_stock']) $query['en_stock'] = '1';
+        } elseif (!empty($enStock)) {
+            $query['en_stock'] = '1';
+        }
+        $queryString = !empty($query) ? '?' . http_build_query($query) : '';
+        return APP_URL . '/productos' . $queryString . '#productos';
+    };
+    ?>
     <div class="filter-section mb-5 animate-on-scroll">
         <div class="filter-chips">
-            <a href="<?= APP_URL ?>/productos<?= !empty($search) ? '?search=' . urlencode($search) : '' ?>#productos"
+            <a href="<?= $buildFilterUrl(['tipo' => null]) ?>"
                class="filter-chip <?= empty($tipo) ? 'active' : '' ?>">
                 <i class="bi bi-grid-3x3-gap"></i>
                 <span>Todos</span>
             </a>
-            <a href="<?= APP_URL ?>/productos?tipo=Mujer<?= !empty($search) ? '&search=' . urlencode($search) : '' ?>#productos"
+            <a href="<?= $buildFilterUrl(['tipo' => 'Mujer']) ?>"
                class="filter-chip <?= ($tipo ?? '') === 'Mujer' ? 'active' : '' ?>">
                 <i class="bi bi-gender-female"></i>
                 <span>Mujer</span>
             </a>
-            <a href="<?= APP_URL ?>/productos?tipo=Hombre<?= !empty($search) ? '&search=' . urlencode($search) : '' ?>#productos"
+            <a href="<?= $buildFilterUrl(['tipo' => 'Hombre']) ?>"
                class="filter-chip <?= ($tipo ?? '') === 'Hombre' ? 'active' : '' ?>">
                 <i class="bi bi-gender-male"></i>
                 <span>Hombre</span>
             </a>
-            <a href="<?= APP_URL ?>/productos?tipo=Niño<?= !empty($search) ? '&search=' . urlencode($search) : '' ?>#productos"
+            <a href="<?= $buildFilterUrl(['tipo' => 'Niño']) ?>"
                class="filter-chip <?= ($tipo ?? '') === 'Niño' ? 'active' : '' ?>">
                 <i class="bi bi-emoji-smile"></i>
                 <span>Niño</span>
+            </a>
+
+            <span class="filter-divider"></span>
+
+            <a href="<?= $buildFilterUrl(['en_stock' => empty($enStock)]) ?>"
+               class="filter-chip filter-chip-toggle <?= !empty($enStock) ? 'active' : '' ?>">
+                <i class="bi bi-box-seam<?= !empty($enStock) ? '-fill' : '' ?>"></i>
+                <span>En stock</span>
             </a>
         </div>
     </div>
@@ -233,7 +257,7 @@
                     <!-- Primera página -->
                     <?php if ($page > 1): ?>
                         <li>
-                            <a href="<?= APP_URL ?>/productos?page=1<?= !empty($search) ? '&search=' . urlencode($search) : '' ?><?= !empty($tipo) ? '&tipo=' . urlencode($tipo) : '' ?><?= $categoriaId ? '&categoria=' . $categoriaId : '' ?>#productos"
+                            <a href="<?= APP_URL ?>/productos?page=1<?= !empty($search) ? '&search=' . urlencode($search) : '' ?><?= !empty($tipo) ? '&tipo=' . urlencode($tipo) : '' ?><?= !empty($enStock) ? '&en_stock=1' : '' ?><?= $categoriaId ? '&categoria=' . $categoriaId : '' ?>#productos"
                                class="pagination-link"
                                aria-label="Primera página">
                                 <i class="bi bi-chevron-bar-left"></i>
@@ -244,7 +268,7 @@
                     <!-- Página anterior -->
                     <?php if ($page > 1): ?>
                         <li>
-                            <a href="<?= APP_URL ?>/productos?page=<?= $page - 1 ?><?= !empty($search) ? '&search=' . urlencode($search) : '' ?><?= !empty($tipo) ? '&tipo=' . urlencode($tipo) : '' ?><?= $categoriaId ? '&categoria=' . $categoriaId : '' ?>#productos"
+                            <a href="<?= APP_URL ?>/productos?page=<?= $page - 1 ?><?= !empty($search) ? '&search=' . urlencode($search) : '' ?><?= !empty($tipo) ? '&tipo=' . urlencode($tipo) : '' ?><?= !empty($enStock) ? '&en_stock=1' : '' ?><?= $categoriaId ? '&categoria=' . $categoriaId : '' ?>#productos"
                                class="pagination-link"
                                aria-label="Página anterior">
                                 <i class="bi bi-chevron-left"></i>
@@ -260,7 +284,7 @@
                     // Mostrar primera página si no está en rango
                     if ($startPage > 1): ?>
                         <li>
-                            <a href="<?= APP_URL ?>/productos?page=1<?= !empty($search) ? '&search=' . urlencode($search) : '' ?><?= !empty($tipo) ? '&tipo=' . urlencode($tipo) : '' ?><?= $categoriaId ? '&categoria=' . $categoriaId : '' ?>#productos"
+                            <a href="<?= APP_URL ?>/productos?page=1<?= !empty($search) ? '&search=' . urlencode($search) : '' ?><?= !empty($tipo) ? '&tipo=' . urlencode($tipo) : '' ?><?= !empty($enStock) ? '&en_stock=1' : '' ?><?= $categoriaId ? '&categoria=' . $categoriaId : '' ?>#productos"
                                class="pagination-link">1</a>
                         </li>
                         <?php if ($startPage > 2): ?>
@@ -271,7 +295,7 @@
                     <!-- Páginas cercanas -->
                     <?php for ($i = $startPage; $i <= $endPage; $i++): ?>
                         <li>
-                            <a href="<?= APP_URL ?>/productos?page=<?= $i ?><?= !empty($search) ? '&search=' . urlencode($search) : '' ?><?= !empty($tipo) ? '&tipo=' . urlencode($tipo) : '' ?><?= $categoriaId ? '&categoria=' . $categoriaId : '' ?>#productos"
+                            <a href="<?= APP_URL ?>/productos?page=<?= $i ?><?= !empty($search) ? '&search=' . urlencode($search) : '' ?><?= !empty($tipo) ? '&tipo=' . urlencode($tipo) : '' ?><?= !empty($enStock) ? '&en_stock=1' : '' ?><?= $categoriaId ? '&categoria=' . $categoriaId : '' ?>#productos"
                                class="pagination-link <?= $i === $page ? 'active' : '' ?>"
                                <?= $i === $page ? 'aria-current="page"' : '' ?>>
                                 <?= $i ?>
@@ -285,7 +309,7 @@
                             <li><span class="pagination-dots">...</span></li>
                         <?php endif; ?>
                         <li>
-                            <a href="<?= APP_URL ?>/productos?page=<?= $totalPages ?><?= !empty($search) ? '&search=' . urlencode($search) : '' ?><?= !empty($tipo) ? '&tipo=' . urlencode($tipo) : '' ?><?= $categoriaId ? '&categoria=' . $categoriaId : '' ?>#productos"
+                            <a href="<?= APP_URL ?>/productos?page=<?= $totalPages ?><?= !empty($search) ? '&search=' . urlencode($search) : '' ?><?= !empty($tipo) ? '&tipo=' . urlencode($tipo) : '' ?><?= !empty($enStock) ? '&en_stock=1' : '' ?><?= $categoriaId ? '&categoria=' . $categoriaId : '' ?>#productos"
                                class="pagination-link"><?= $totalPages ?></a>
                         </li>
                     <?php endif; ?>
@@ -293,7 +317,7 @@
                     <!-- Página siguiente -->
                     <?php if ($page < $totalPages): ?>
                         <li>
-                            <a href="<?= APP_URL ?>/productos?page=<?= $page + 1 ?><?= !empty($search) ? '&search=' . urlencode($search) : '' ?><?= !empty($tipo) ? '&tipo=' . urlencode($tipo) : '' ?><?= $categoriaId ? '&categoria=' . $categoriaId : '' ?>#productos"
+                            <a href="<?= APP_URL ?>/productos?page=<?= $page + 1 ?><?= !empty($search) ? '&search=' . urlencode($search) : '' ?><?= !empty($tipo) ? '&tipo=' . urlencode($tipo) : '' ?><?= !empty($enStock) ? '&en_stock=1' : '' ?><?= $categoriaId ? '&categoria=' . $categoriaId : '' ?>#productos"
                                class="pagination-link"
                                aria-label="Página siguiente">
                                 <i class="bi bi-chevron-right"></i>
@@ -304,7 +328,7 @@
                     <!-- Última página -->
                     <?php if ($page < $totalPages): ?>
                         <li>
-                            <a href="<?= APP_URL ?>/productos?page=<?= $totalPages ?><?= !empty($search) ? '&search=' . urlencode($search) : '' ?><?= !empty($tipo) ? '&tipo=' . urlencode($tipo) : '' ?><?= $categoriaId ? '&categoria=' . $categoriaId : '' ?>#productos"
+                            <a href="<?= APP_URL ?>/productos?page=<?= $totalPages ?><?= !empty($search) ? '&search=' . urlencode($search) : '' ?><?= !empty($tipo) ? '&tipo=' . urlencode($tipo) : '' ?><?= !empty($enStock) ? '&en_stock=1' : '' ?><?= $categoriaId ? '&categoria=' . $categoriaId : '' ?>#productos"
                                class="pagination-link"
                                aria-label="Última página">
                                 <i class="bi bi-chevron-bar-right"></i>
@@ -420,6 +444,35 @@
     font-size: 1.1rem;
 }
 
+.filter-divider {
+    width: 1px;
+    height: 32px;
+    background: var(--gray-300);
+    margin: 0 0.5rem;
+    align-self: center;
+}
+
+.filter-chip-toggle {
+    background: var(--gray-100);
+    border-color: var(--gray-300);
+}
+
+.filter-chip-toggle:hover {
+    background: white;
+    border-color: var(--success);
+    color: var(--success);
+}
+
+.filter-chip-toggle.active {
+    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+    border-color: transparent;
+    color: white;
+}
+
+.filter-chip-toggle.active:hover {
+    box-shadow: 0 4px 12px rgba(16, 185, 129, 0.4);
+}
+
 @media (max-width: 576px) {
     .filter-chips {
         gap: 0.5rem;
@@ -432,6 +485,10 @@
 
     .filter-chip i {
         font-size: 1rem;
+    }
+
+    .filter-divider {
+        display: none;
     }
 }
 

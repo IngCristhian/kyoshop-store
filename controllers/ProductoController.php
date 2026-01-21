@@ -23,6 +23,7 @@ class ProductoController {
         $search = isset($_GET['search']) ? trim($_GET['search']) : '';
         $categoriaId = isset($_GET['categoria']) ? (int)$_GET['categoria'] : null;
         $tipo = isset($_GET['tipo']) ? trim($_GET['tipo']) : '';
+        $enStock = isset($_GET['en_stock']) && $_GET['en_stock'] === '1';
 
         // Validar tipo (solo permitir valores válidos)
         $tiposValidos = ['Mujer', 'Hombre', 'Niño'];
@@ -30,23 +31,22 @@ class ProductoController {
             $tipo = '';
         }
 
+        // Construir filtros
+        $filtros = [
+            'tipo' => $tipo,
+            'en_stock' => $enStock
+        ];
+
         // Obtener productos según filtros
-        if (!empty($search) && !empty($tipo)) {
-            // Búsqueda + filtro por tipo
-            $productos = $this->productoModel->buscarConTipo($search, $tipo, $page);
-            $totalProductos = $this->productoModel->contarTotalBusquedaConTipo($search, $tipo);
-        } elseif (!empty($search)) {
-            $productos = $this->productoModel->buscar($search, $page);
-            $totalProductos = $this->productoModel->contarTotalBusqueda($search);
-        } elseif (!empty($tipo)) {
-            $productos = $this->productoModel->obtenerPorTipo($tipo, $page);
-            $totalProductos = $this->productoModel->contarTotalTipo($tipo);
+        if (!empty($search)) {
+            $productos = $this->productoModel->buscar($search, $page, ITEMS_PER_PAGE, $filtros);
+            $totalProductos = $this->productoModel->contarTotalBusqueda($search, $filtros);
         } elseif ($categoriaId) {
-            $productos = $this->productoModel->obtenerPorCategoria($categoriaId, $page);
-            $totalProductos = $this->productoModel->contarTotalCategoria($categoriaId);
+            $productos = $this->productoModel->obtenerPorCategoria($categoriaId, $page, ITEMS_PER_PAGE, $filtros);
+            $totalProductos = $this->productoModel->contarTotalCategoria($categoriaId, $filtros);
         } else {
-            $productos = $this->productoModel->obtenerTodos($page);
-            $totalProductos = $this->productoModel->contarTotal();
+            $productos = $this->productoModel->obtenerTodos($page, ITEMS_PER_PAGE, $filtros);
+            $totalProductos = $this->productoModel->contarTotal($filtros);
         }
 
         // Calcular paginación
@@ -64,7 +64,8 @@ class ProductoController {
             'totalProductos' => $totalProductos,
             'search' => $search,
             'categoriaId' => $categoriaId,
-            'tipo' => $tipo
+            'tipo' => $tipo,
+            'enStock' => $enStock
         ]);
 
         $this->renderLayout($content, $pageTitle, $pageDescription);
@@ -158,6 +159,7 @@ class ProductoController {
         $search = isset($_GET['search']) ? trim($_GET['search']) : '';
         $categoriaId = isset($_GET['categoria']) ? (int)$_GET['categoria'] : null;
         $tipo = isset($_GET['tipo']) ? trim($_GET['tipo']) : '';
+        $enStock = isset($_GET['en_stock']) && $_GET['en_stock'] === '1';
 
         // Validar tipo
         $tiposValidos = ['Mujer', 'Hombre', 'Niño'];
@@ -165,17 +167,19 @@ class ProductoController {
             $tipo = '';
         }
 
+        // Construir filtros
+        $filtros = [
+            'tipo' => $tipo,
+            'en_stock' => $enStock
+        ];
+
         // Obtener productos según filtros
-        if (!empty($search) && !empty($tipo)) {
-            $productos = $this->productoModel->buscarConTipo($search, $tipo, $page);
-        } elseif (!empty($search)) {
-            $productos = $this->productoModel->buscar($search, $page);
-        } elseif (!empty($tipo)) {
-            $productos = $this->productoModel->obtenerPorTipo($tipo, $page);
+        if (!empty($search)) {
+            $productos = $this->productoModel->buscar($search, $page, ITEMS_PER_PAGE, $filtros);
         } elseif ($categoriaId) {
-            $productos = $this->productoModel->obtenerPorCategoria($categoriaId, $page);
+            $productos = $this->productoModel->obtenerPorCategoria($categoriaId, $page, ITEMS_PER_PAGE, $filtros);
         } else {
-            $productos = $this->productoModel->obtenerTodos($page);
+            $productos = $this->productoModel->obtenerTodos($page, ITEMS_PER_PAGE, $filtros);
         }
 
         // Preparar respuesta
