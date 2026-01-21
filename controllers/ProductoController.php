@@ -22,11 +22,25 @@ class ProductoController {
         $page = isset($_GET['page']) ? max(1, (int)$_GET['page']) : 1;
         $search = isset($_GET['search']) ? trim($_GET['search']) : '';
         $categoriaId = isset($_GET['categoria']) ? (int)$_GET['categoria'] : null;
+        $tipo = isset($_GET['tipo']) ? trim($_GET['tipo']) : '';
+
+        // Validar tipo (solo permitir valores válidos)
+        $tiposValidos = ['Mujer', 'Hombre', 'Niño'];
+        if (!empty($tipo) && !in_array($tipo, $tiposValidos)) {
+            $tipo = '';
+        }
 
         // Obtener productos según filtros
-        if (!empty($search)) {
+        if (!empty($search) && !empty($tipo)) {
+            // Búsqueda + filtro por tipo
+            $productos = $this->productoModel->buscarConTipo($search, $tipo, $page);
+            $totalProductos = $this->productoModel->contarTotalBusquedaConTipo($search, $tipo);
+        } elseif (!empty($search)) {
             $productos = $this->productoModel->buscar($search, $page);
             $totalProductos = $this->productoModel->contarTotalBusqueda($search);
+        } elseif (!empty($tipo)) {
+            $productos = $this->productoModel->obtenerPorTipo($tipo, $page);
+            $totalProductos = $this->productoModel->contarTotalTipo($tipo);
         } elseif ($categoriaId) {
             $productos = $this->productoModel->obtenerPorCategoria($categoriaId, $page);
             $totalProductos = $this->productoModel->contarTotalCategoria($categoriaId);
@@ -49,7 +63,8 @@ class ProductoController {
             'totalPages' => $totalPages,
             'totalProductos' => $totalProductos,
             'search' => $search,
-            'categoriaId' => $categoriaId
+            'categoriaId' => $categoriaId,
+            'tipo' => $tipo
         ]);
 
         $this->renderLayout($content, $pageTitle, $pageDescription);
@@ -142,10 +157,21 @@ class ProductoController {
         $page = isset($_GET['page']) ? max(1, (int)$_GET['page']) : 1;
         $search = isset($_GET['search']) ? trim($_GET['search']) : '';
         $categoriaId = isset($_GET['categoria']) ? (int)$_GET['categoria'] : null;
+        $tipo = isset($_GET['tipo']) ? trim($_GET['tipo']) : '';
+
+        // Validar tipo
+        $tiposValidos = ['Mujer', 'Hombre', 'Niño'];
+        if (!empty($tipo) && !in_array($tipo, $tiposValidos)) {
+            $tipo = '';
+        }
 
         // Obtener productos según filtros
-        if (!empty($search)) {
+        if (!empty($search) && !empty($tipo)) {
+            $productos = $this->productoModel->buscarConTipo($search, $tipo, $page);
+        } elseif (!empty($search)) {
             $productos = $this->productoModel->buscar($search, $page);
+        } elseif (!empty($tipo)) {
+            $productos = $this->productoModel->obtenerPorTipo($tipo, $page);
         } elseif ($categoriaId) {
             $productos = $this->productoModel->obtenerPorCategoria($categoriaId, $page);
         } else {
