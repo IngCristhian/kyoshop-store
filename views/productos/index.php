@@ -52,7 +52,7 @@
 <!-- Main Container -->
 <div class="container py-5">
     <!-- Search Bar -->
-    <div class="search-section mb-5 animate-on-scroll" id="search-section">
+    <div class="search-section mb-4 animate-on-scroll" id="search-section">
         <form method="GET" action="<?= APP_URL ?>/productos#search-section" class="modern-search-form">
             <div class="search-input-wrapper">
                 <i class="bi bi-search search-icon"></i>
@@ -74,6 +74,32 @@
                 Buscar
             </button>
         </form>
+    </div>
+
+    <!-- Filtros por Tipo (Género) -->
+    <div class="filter-section mb-5 animate-on-scroll">
+        <div class="filter-chips">
+            <a href="<?= APP_URL ?>/productos<?= !empty($search) ? '?search=' . urlencode($search) : '' ?>#productos"
+               class="filter-chip <?= empty($tipo) ? 'active' : '' ?>">
+                <i class="bi bi-grid-3x3-gap"></i>
+                <span>Todos</span>
+            </a>
+            <a href="<?= APP_URL ?>/productos?tipo=Mujer<?= !empty($search) ? '&search=' . urlencode($search) : '' ?>#productos"
+               class="filter-chip <?= ($tipo ?? '') === 'Mujer' ? 'active' : '' ?>">
+                <i class="bi bi-gender-female"></i>
+                <span>Mujer</span>
+            </a>
+            <a href="<?= APP_URL ?>/productos?tipo=Hombre<?= !empty($search) ? '&search=' . urlencode($search) : '' ?>#productos"
+               class="filter-chip <?= ($tipo ?? '') === 'Hombre' ? 'active' : '' ?>">
+                <i class="bi bi-gender-male"></i>
+                <span>Hombre</span>
+            </a>
+            <a href="<?= APP_URL ?>/productos?tipo=Niño<?= !empty($search) ? '&search=' . urlencode($search) : '' ?>#productos"
+               class="filter-chip <?= ($tipo ?? '') === 'Niño' ? 'active' : '' ?>">
+                <i class="bi bi-emoji-smile"></i>
+                <span>Niño</span>
+            </a>
+        </div>
     </div>
 
     <!-- Products Grid -->
@@ -207,7 +233,7 @@
                     <!-- Primera página -->
                     <?php if ($page > 1): ?>
                         <li>
-                            <a href="<?= APP_URL ?>/productos?page=1<?= !empty($search) ? '&search=' . urlencode($search) : '' ?><?= $categoriaId ? '&categoria=' . $categoriaId : '' ?>#productos"
+                            <a href="<?= APP_URL ?>/productos?page=1<?= !empty($search) ? '&search=' . urlencode($search) : '' ?><?= !empty($tipo) ? '&tipo=' . urlencode($tipo) : '' ?><?= $categoriaId ? '&categoria=' . $categoriaId : '' ?>#productos"
                                class="pagination-link"
                                aria-label="Primera página">
                                 <i class="bi bi-chevron-bar-left"></i>
@@ -218,7 +244,7 @@
                     <!-- Página anterior -->
                     <?php if ($page > 1): ?>
                         <li>
-                            <a href="<?= APP_URL ?>/productos?page=<?= $page - 1 ?><?= !empty($search) ? '&search=' . urlencode($search) : '' ?><?= $categoriaId ? '&categoria=' . $categoriaId : '' ?>#productos"
+                            <a href="<?= APP_URL ?>/productos?page=<?= $page - 1 ?><?= !empty($search) ? '&search=' . urlencode($search) : '' ?><?= !empty($tipo) ? '&tipo=' . urlencode($tipo) : '' ?><?= $categoriaId ? '&categoria=' . $categoriaId : '' ?>#productos"
                                class="pagination-link"
                                aria-label="Página anterior">
                                 <i class="bi bi-chevron-left"></i>
@@ -234,7 +260,7 @@
                     // Mostrar primera página si no está en rango
                     if ($startPage > 1): ?>
                         <li>
-                            <a href="<?= APP_URL ?>/productos?page=1<?= !empty($search) ? '&search=' . urlencode($search) : '' ?><?= $categoriaId ? '&categoria=' . $categoriaId : '' ?>#productos"
+                            <a href="<?= APP_URL ?>/productos?page=1<?= !empty($search) ? '&search=' . urlencode($search) : '' ?><?= !empty($tipo) ? '&tipo=' . urlencode($tipo) : '' ?><?= $categoriaId ? '&categoria=' . $categoriaId : '' ?>#productos"
                                class="pagination-link">1</a>
                         </li>
                         <?php if ($startPage > 2): ?>
@@ -245,7 +271,7 @@
                     <!-- Páginas cercanas -->
                     <?php for ($i = $startPage; $i <= $endPage; $i++): ?>
                         <li>
-                            <a href="<?= APP_URL ?>/productos?page=<?= $i ?><?= !empty($search) ? '&search=' . urlencode($search) : '' ?><?= $categoriaId ? '&categoria=' . $categoriaId : '' ?>#productos"
+                            <a href="<?= APP_URL ?>/productos?page=<?= $i ?><?= !empty($search) ? '&search=' . urlencode($search) : '' ?><?= !empty($tipo) ? '&tipo=' . urlencode($tipo) : '' ?><?= $categoriaId ? '&categoria=' . $categoriaId : '' ?>#productos"
                                class="pagination-link <?= $i === $page ? 'active' : '' ?>"
                                <?= $i === $page ? 'aria-current="page"' : '' ?>>
                                 <?= $i ?>
@@ -259,7 +285,7 @@
                             <li><span class="pagination-dots">...</span></li>
                         <?php endif; ?>
                         <li>
-                            <a href="<?= APP_URL ?>/productos?page=<?= $totalPages ?><?= !empty($search) ? '&search=' . urlencode($search) : '' ?><?= $categoriaId ? '&categoria=' . $categoriaId : '' ?>#productos"
+                            <a href="<?= APP_URL ?>/productos?page=<?= $totalPages ?><?= !empty($search) ? '&search=' . urlencode($search) : '' ?><?= !empty($tipo) ? '&tipo=' . urlencode($tipo) : '' ?><?= $categoriaId ? '&categoria=' . $categoriaId : '' ?>#productos"
                                class="pagination-link"><?= $totalPages ?></a>
                         </li>
                     <?php endif; ?>
@@ -267,7 +293,7 @@
                     <!-- Página siguiente -->
                     <?php if ($page < $totalPages): ?>
                         <li>
-                            <a href="<?= APP_URL ?>/productos?page=<?= $page + 1 ?><?= !empty($search) ? '&search=' . urlencode($search) : '' ?><?= $categoriaId ? '&categoria=' . $categoriaId : '' ?>#productos"
+                            <a href="<?= APP_URL ?>/productos?page=<?= $page + 1 ?><?= !empty($search) ? '&search=' . urlencode($search) : '' ?><?= !empty($tipo) ? '&tipo=' . urlencode($tipo) : '' ?><?= $categoriaId ? '&categoria=' . $categoriaId : '' ?>#productos"
                                class="pagination-link"
                                aria-label="Página siguiente">
                                 <i class="bi bi-chevron-right"></i>
@@ -278,7 +304,7 @@
                     <!-- Última página -->
                     <?php if ($page < $totalPages): ?>
                         <li>
-                            <a href="<?= APP_URL ?>/productos?page=<?= $totalPages ?><?= !empty($search) ? '&search=' . urlencode($search) : '' ?><?= $categoriaId ? '&categoria=' . $categoriaId : '' ?>#productos"
+                            <a href="<?= APP_URL ?>/productos?page=<?= $totalPages ?><?= !empty($search) ? '&search=' . urlencode($search) : '' ?><?= !empty($tipo) ? '&tipo=' . urlencode($tipo) : '' ?><?= $categoriaId ? '&categoria=' . $categoriaId : '' ?>#productos"
                                class="pagination-link"
                                aria-label="Última página">
                                 <i class="bi bi-chevron-bar-right"></i>
@@ -338,6 +364,75 @@
     color: rgba(255, 255, 255, 0.9);
     margin: 0;
     font-weight: 300;
+}
+
+/* ========================================
+   FILTER CHIPS
+   ======================================== */
+.filter-section {
+    display: flex;
+    justify-content: center;
+}
+
+.filter-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    justify-content: center;
+}
+
+.filter-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.75rem 1.5rem;
+    background: white;
+    border: 2px solid var(--gray-200);
+    border-radius: var(--radius-full);
+    color: var(--gray-700);
+    font-weight: 600;
+    font-size: 0.938rem;
+    text-decoration: none;
+    transition: all var(--transition-base);
+    cursor: pointer;
+}
+
+.filter-chip:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-md);
+}
+
+.filter-chip.active {
+    background: var(--gradient-accent);
+    border-color: transparent;
+    color: white;
+    box-shadow: var(--shadow-md);
+}
+
+.filter-chip.active:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-lg);
+}
+
+.filter-chip i {
+    font-size: 1.1rem;
+}
+
+@media (max-width: 576px) {
+    .filter-chips {
+        gap: 0.5rem;
+    }
+
+    .filter-chip {
+        padding: 0.625rem 1rem;
+        font-size: 0.875rem;
+    }
+
+    .filter-chip i {
+        font-size: 1rem;
+    }
 }
 
 /* ========================================

@@ -185,6 +185,100 @@ class Producto {
     }
 
     /**
+     * Obtener productos por tipo (género)
+     *
+     * @param string $tipo Tipo de producto (Mujer, Hombre, Niño)
+     * @param int $page Número de página
+     * @param int $perPage Productos por página
+     * @return array Lista de productos
+     */
+    public function obtenerPorTipo($tipo, $page = 1, $perPage = ITEMS_PER_PAGE) {
+        $offset = ($page - 1) * $perPage;
+
+        $sql = "SELECT
+                    id,
+                    codigo_producto,
+                    nombre,
+                    descripcion,
+                    precio,
+                    stock,
+                    imagen,
+                    imagen_modelo,
+                    categoria,
+                    tipo,
+                    talla,
+                    color,
+                    ubicacion,
+                    activo,
+                    fecha_creacion
+                FROM productos
+                WHERE activo = 1
+                  AND tipo = :tipo
+                ORDER BY fecha_creacion DESC
+                LIMIT :limit OFFSET :offset";
+
+        try {
+            $stmt = $this->db->getConnection()->prepare($sql);
+            $stmt->bindValue(':tipo', $tipo, PDO::PARAM_STR);
+            $stmt->bindValue(':limit', $perPage, PDO::PARAM_INT);
+            $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
+            $stmt->execute();
+
+            return $stmt->fetchAll();
+        } catch (PDOException $e) {
+            error_log("Error en obtenerPorTipo(): " . $e->getMessage());
+            return [];
+        }
+    }
+
+    /**
+     * Buscar productos con filtro de tipo
+     *
+     * @param string $termino Término de búsqueda
+     * @param string $tipo Tipo de producto
+     * @param int $page Número de página
+     * @param int $perPage Productos por página
+     * @return array Lista de productos
+     */
+    public function buscarConTipo($termino, $tipo, $page = 1, $perPage = ITEMS_PER_PAGE) {
+        $offset = ($page - 1) * $perPage;
+        $terminoBusqueda = "%{$termino}%";
+
+        $sql = "SELECT
+                    id,
+                    codigo_producto,
+                    nombre,
+                    descripcion,
+                    precio,
+                    stock,
+                    imagen,
+                    imagen_modelo,
+                    categoria,
+                    tipo,
+                    talla,
+                    color,
+                    ubicacion,
+                    activo,
+                    fecha_creacion
+                FROM productos
+                WHERE activo = 1
+                  AND tipo = ?
+                  AND (nombre LIKE ? OR descripcion LIKE ?)
+                ORDER BY fecha_creacion DESC
+                LIMIT ? OFFSET ?";
+
+        try {
+            $stmt = $this->db->getConnection()->prepare($sql);
+            $stmt->execute([$tipo, $terminoBusqueda, $terminoBusqueda, $perPage, $offset]);
+
+            return $stmt->fetchAll();
+        } catch (PDOException $e) {
+            error_log("Error en buscarConTipo(): " . $e->getMessage());
+            return [];
+        }
+    }
+
+    /**
      * Contar total de productos activos
      *
      * @return int Total de productos
@@ -244,6 +338,55 @@ class Producto {
             return (int)$result['total'];
         } catch (PDOException $e) {
             error_log("Error en contarTotalCategoria(): " . $e->getMessage());
+            return 0;
+        }
+    }
+
+    /**
+     * Contar total de productos por tipo (género)
+     *
+     * @param string $tipo Tipo de producto (Mujer, Hombre, Niño)
+     * @return int Total de productos del tipo
+     */
+    public function contarTotalTipo($tipo) {
+        $sql = "SELECT COUNT(*) as total
+                FROM productos
+                WHERE activo = 1 AND tipo = :tipo";
+
+        try {
+            $stmt = $this->db->getConnection()->prepare($sql);
+            $stmt->bindValue(':tipo', $tipo, PDO::PARAM_STR);
+            $stmt->execute();
+            $result = $stmt->fetch();
+            return (int)$result['total'];
+        } catch (PDOException $e) {
+            error_log("Error en contarTotalTipo(): " . $e->getMessage());
+            return 0;
+        }
+    }
+
+    /**
+     * Contar total de productos en búsqueda con filtro de tipo
+     *
+     * @param string $termino Término de búsqueda
+     * @param string $tipo Tipo de producto
+     * @return int Total de productos encontrados
+     */
+    public function contarTotalBusquedaConTipo($termino, $tipo) {
+        $terminoBusqueda = "%{$termino}%";
+        $sql = "SELECT COUNT(*) as total
+                FROM productos
+                WHERE activo = 1
+                  AND tipo = ?
+                  AND (nombre LIKE ? OR descripcion LIKE ?)";
+
+        try {
+            $stmt = $this->db->getConnection()->prepare($sql);
+            $stmt->execute([$tipo, $terminoBusqueda, $terminoBusqueda]);
+            $result = $stmt->fetch();
+            return (int)$result['total'];
+        } catch (PDOException $e) {
+            error_log("Error en contarTotalBusquedaConTipo(): " . $e->getMessage());
             return 0;
         }
     }
